@@ -34,7 +34,6 @@ class _UserShellState extends State<UserShell> {
           user: widget.user,
           svc: _svc,
           onLihatAnak: () => setState(() => _i = 1),
-          onMulaiSkrining: () => setState(() => _i = 1),
         ),
         UserAnak(svc: _svc),
         AkunScreen(

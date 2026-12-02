@@ -70,10 +70,26 @@ class HasilScreen extends StatelessWidget {
                         painter: _RingPainter((p.hasil / p.skalaMaks).clamp(0.0, 1.0)),
                       ),
                       Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(fmtKadar(p.hasil),
-                            style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w700, color: Colors.black)),
-                        Text(p.satuan,
-                            style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        // Angka dan satuan satu baris, sebaseline, ukuran seimbang.
+                        Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                                text: fmtKadar(p.hasil),
+                                style: const TextStyle(
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.black)),
+                            TextSpan(
+                                text: p.satuan == '%' ? '%' : ' ${p.satuan}',
+                                style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.black87)),
+                          ]),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text('Jaundice',
+                            style: TextStyle(fontSize: 12, color: AppColors.muted)),
                         const SizedBox(height: 6),
                         if (p.dibatalkan) const BadgeDibatalkan(),
                       ]),
@@ -195,6 +211,10 @@ class _DialogBatalState extends State<_DialogBatal> {
   }
 }
 
+/// Kuning pucat (persen kecil) -> kuning pekat (persen besar).
+Color _warnaKuning(double t) =>
+    Color.lerp(const Color(0xFFFFF0A0), const Color(0xFFE6A100), t.clamp(0.0, 1.0))!;
+
 class _RingPainter extends CustomPainter {
   final double fraction;
   _RingPainter(this.fraction);
@@ -211,7 +231,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = w
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF6E9E82); // Abu-abu netral, bukan hijau/merah status
+      ..color = _warnaKuning(fraction); // kuning; makin besar persen makin pekat
     canvas.drawArc(rect, 0, 2 * math.pi, false, base);
     canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * fraction, false, fg);
   }

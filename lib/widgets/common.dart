@@ -325,6 +325,9 @@ class BottomNav extends StatelessWidget {
   final ValueChanged<int> onTap;
   const BottomNav({super.key, required this.items, required this.index, required this.onTap});
 
+  static const _dur = Duration(milliseconds: 260);
+  static const _inactive = Color(0xFF757575);
+
   @override
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(
@@ -341,22 +344,62 @@ class BottomNav extends StatelessWidget {
             child: Row(children: [
               for (var i = 0; i < items.length; i++)
                 Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => onTap(i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(items[i].icon,
-                            size: 28,
-                            color: i == index ? AppColors.teal : const Color(0xFF757575)),
-                        const SizedBox(height: 2),
-                        Text(items[i].label,
+                  child: Semantics(
+                    button: true,
+                    selected: i == index,
+                    label: items[i].label,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => onTap(i),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          // Pill penanda halaman aktif di belakang ikon
+                          AnimatedContainer(
+                            duration: _dur,
+                            curve: Curves.easeOutCubic,
+                            width: i == index ? 64 : 40,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: i == index
+                                  ? AppColors.teal.withOpacity(0.14)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            alignment: Alignment.center,
+                            child: AnimatedScale(
+                              scale: i == index ? 1.12 : 1.0,
+                              duration: _dur,
+                              curve: Curves.easeOutBack,
+                              child: Icon(items[i].icon,
+                                  size: 26,
+                                  color: i == index ? AppColors.teal : _inactive),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          AnimatedDefaultTextStyle(
+                            duration: _dur,
                             style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: i == index ? FontWeight.w800 : FontWeight.w600,
-                                color: i == index ? AppColors.teal : const Color(0xFF757575))),
-                      ]),
+                              fontSize: 11.5,
+                              fontWeight: i == index ? FontWeight.w800 : FontWeight.w600,
+                              color: i == index ? AppColors.teal : _inactive,
+                            ),
+                            child: Text(items[i].label),
+                          ),
+                          // Garis kecil di bawah label sebagai penanda tambahan
+                          const SizedBox(height: 3),
+                          AnimatedContainer(
+                            duration: _dur,
+                            curve: Curves.easeOutCubic,
+                            width: i == index ? 18 : 0,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              color: AppColors.teal,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ]),
+                      ),
                     ),
                   ),
                 ),

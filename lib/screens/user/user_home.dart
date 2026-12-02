@@ -13,13 +13,11 @@ class UserHome extends StatefulWidget {
   final AppUser user;
   final DataService svc;
   final VoidCallback onLihatAnak;
-  final VoidCallback onMulaiSkrining;
   const UserHome({
     super.key,
     required this.user,
     required this.svc,
     required this.onLihatAnak,
-    required this.onMulaiSkrining,
   });
 
   @override
@@ -45,7 +43,7 @@ class _UserHomeState extends State<UserHome> {
     }
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -55,20 +53,34 @@ class _UserHomeState extends State<UserHome> {
         ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'Pemeriksaan terakhir $nama',
-            style: const TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pemeriksaan terakhir',
+                  style: TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  nama,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             terakhir == null ? 'Belum ada' : fmtTanggal(terakhir.waktu),
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
               color: terakhir == null ? AppColors.muted : AppColors.teal,
             ),
@@ -132,7 +144,7 @@ class _UserHomeState extends State<UserHome> {
         if (snap.hasError) return ErrorBox(snap.error!);
         final list = snap.data ?? <Agenda>[];
         if (list.isEmpty) {
-          // Kartu agenda puskesmas bawaan seperti Image 10
+          // Empty state: belum ada jadwal dari Petugas
           return Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -143,37 +155,19 @@ class _UserHomeState extends State<UserHome> {
                 BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
               ],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: const [
-                    Text('📅', style: TextStyle(fontSize: 16)),
-                    SizedBox(width: 10),
-                    Text(
-                      'Sabtu, 17 Okt 2026',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
-                      ),
+            child: Row(
+              children: const [
+                Text('📅', style: TextStyle(fontSize: 18)),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Belum ada jadwal pemeriksaan',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.muted,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: const [
-                    Text('🕓', style: TextStyle(fontSize: 16)),
-                    SizedBox(width: 10),
-                    Text(
-                      '09:00–12:00 • Puskesmas',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF7B8794),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -273,41 +267,7 @@ class _UserHomeState extends State<UserHome> {
                     // 1. Kartu Status Arham (persis Image 10)
                     _kartuHasilTerakhir(anak, semua),
 
-                    // 2. Tombol Besar Oranye Mulai Skrining (persis Image 10)
-                    GestureDetector(
-                      onTap: widget.onMulaiSkrining,
-                      child: Container(
-                        width: double.infinity,
-                        height: 78,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [Color(0xFFFEA21B), Color(0xFFDF8B19)],
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFFEA21B).withValues(alpha: 0.28),
-                              blurRadius: 12,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: const Text(
-                          'Mulai Skrining',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // 3. Agenda Puskesmas (persis Image 10)
+                    // 2. Agenda Puskesmas (persis Image 10)
                     const Text(
                       'Agenda Puskesmas',
                       style: TextStyle(
@@ -322,8 +282,6 @@ class _UserHomeState extends State<UserHome> {
                     if (anak.isNotEmpty) ...[
                       const SectionLabel('Anak Saya'),
                       for (final a in anak) _kartuAnak(a, semua),
-                      const SizedBox(height: 4),
-                      GradientButton(label: 'Lihat Riwayat Anak', onPressed: widget.onLihatAnak),
                     ],
                   ]);
                 },
