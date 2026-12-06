@@ -30,16 +30,50 @@ class _UserHomeState extends State<UserHome> {
   late final Stream<List<Agenda>> _agenda = widget.svc.agendaAnak();
 
   Widget _kartuHasilTerakhir(List<Pasien> anak, List<Pemeriksaan> semua) {
-    String nama = anak.isNotEmpty ? anak.first.nama : 'Arham';
-    if (nama.toLowerCase().startsWith('bayi ')) {
-      nama = nama.substring(5);
+    if (anak.isEmpty) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFDCE4EC)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Row(
+          children: const [
+            Text('👶', style: TextStyle(fontSize: 18)),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Belum ada bayi terdaftar',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
+
     Pemeriksaan? terakhir;
     for (final e in semua) {
       if (!e.dibatalkan) {
         terakhir = e;
         break;
       }
+    }
+    final pasienTerakhir = terakhir == null
+        ? anak.first
+        : anak.firstWhere((a) => a.id == terakhir!.pasienId, orElse: () => anak.first);
+    String nama = pasienTerakhir.nama;
+    if (nama.toLowerCase().startsWith('bayi ')) {
+      nama = nama.substring(5);
     }
     return Container(
       margin: const EdgeInsets.only(bottom: 16),

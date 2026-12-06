@@ -56,16 +56,17 @@ class UserAnak extends StatelessWidget {
 
                   final totalPemeriksaan = semuaPemeriksaan.length;
                   final labelPersen = totalPemeriksaan == 0
-                      ? '9,8%'
+                      ? '-'
                       : '${fmtKadar(semuaPemeriksaan.first.hasil)}%';
                   final tanggalTerakhir = totalPemeriksaan == 0
                       ? '-'
                       : fmtTanggalPendek(semuaPemeriksaan.first.waktu);
+                  final namaPasienMap = {for (final p in list) p.id: p.nama};
 
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                     children: [
-                      // 1. Kartu RIWAYAT BAYI (Image 13)
+                      // 1. Kartu RIWAYAT BAYI
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -133,7 +134,7 @@ class UserAnak extends StatelessWidget {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            '$totalPemeriksaan pemeriksaan',
+                                            '${semuaPemeriksaan.where((e) => e.pasienId == p.id).length} pemeriksaan',
                                             style: const TextStyle(
                                               fontSize: 11,
                                               color: Color(0xFF7B8794),
@@ -165,7 +166,7 @@ class UserAnak extends StatelessWidget {
                           children: [
                             Expanded(
                               child: _StatMiniBox(
-                                topText: totalPemeriksaan == 0 ? '0' : '$totalPemeriksaan',
+                                topText: '$totalPemeriksaan',
                                 topColor: Colors.grey,
                                 bottomText: 'Pemeriksaan',
                               ),
@@ -192,7 +193,7 @@ class UserAnak extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
 
-                      // 3. RIWAYAT PEMERIKSAAN (Image 13)
+                      // 3. RIWAYAT PEMERIKSAAN
                       const Text(
                         'RIWAYAT PEMERIKSAAN',
                         style: TextStyle(
@@ -204,52 +205,17 @@ class UserAnak extends StatelessWidget {
                       const SizedBox(height: 12),
 
                       if (semuaPemeriksaan.isEmpty)
-                        // Contoh placeholder seperti Image 13 (12 Okt 2026 • 09:10, 9,8 %)
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 4.5,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF15803D),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    '12 Okt 2026 • 09:10',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: const [
-                                      Text(
-                                        '9,8 %',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF16A34A),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ],
+                          child: const Text(
+                            'Belum ada riwayat pemeriksaan.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.muted, fontSize: 13.5),
                           ),
                         )
                       else
@@ -265,7 +231,7 @@ class UserAnak extends StatelessWidget {
                                 MaterialPageRoute(
                                   builder: (_) => HasilScreen(
                                     p: e,
-                                    namaPasien: list.first.nama,
+                                    namaPasien: namaPasienMap[e.pasienId] ?? list.first.nama,
                                   ),
                                 ),
                               ),
