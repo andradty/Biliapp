@@ -121,7 +121,7 @@ class EdukasiCard extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          for (final s in _tandaBahaya)
+          for (final s in tandaBahaya)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

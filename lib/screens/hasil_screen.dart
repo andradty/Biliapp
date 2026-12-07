@@ -6,6 +6,7 @@ import '../models/pasien.dart';
 import '../models/pemeriksaan.dart';
 import '../services/pdf_service.dart';
 import '../services/data_service.dart';
+import '../services/pdf_hasil.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/edukasi_card.dart';
@@ -26,6 +27,18 @@ class HasilScreen extends StatelessWidget {
       PdfService.unduhHasil(context, p, namaPasien, pasien: pasien);
 
   bool get _bisaBatal => svc != null && svc!.user.isPetugas && !p.dibatalkan && !p.pending;
+
+  /// Ekspor PDF khusus Orang Tua (Petugas selalu membawa `svc`, Orang Tua tidak).
+  bool get _bisaEkspor => svc == null && !p.dibatalkan && !p.pending;
+
+  Future<void> _unduh(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await PdfHasil.bagikan(p, namaPasien);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Gagal membuat PDF: $e')));
+    }
+  }
 
   Future<void> _batalkan(BuildContext context) async {
     final alasan = await showDialog<String>(
