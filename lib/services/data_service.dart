@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_database/firebase_database.dart';
+import 'package:firebase_database/firebase_database.dart' hide Query;
 
 import '../models/agenda.dart';
 import '../models/bacaan_alat.dart';
@@ -63,8 +63,8 @@ class DataService {
       .map(_periksa);
 
   /// 30 hari terakhir untuk ringkasan (memakai index puskesmas_id + waktu desc).
-  Stream<List<Pemeriksaan>> pemeriksaan30Hari() {
-    final awal = DateTime.now().subtract(const Duration(days: 30));
+  Stream<List<Pemeriksaan>> pemeriksaan30Hari({int hari = 30}) {
+    final awal = DateTime.now().subtract(Duration(days: hari));
     return _db
         .collection('pemeriksaan')
         .where('puskesmas_id', isEqualTo: user.puskesmasId)
@@ -147,6 +147,10 @@ class DataService {
       .onValue
       .map((e) => BacaanAlat.dari(e.snapshot.value));
 
+  /// Status koneksi app ke server Firebase (RTDB). false = server/jaringan bermasalah.
+  Stream<bool> koneksiServer() =>
+      _rtdb.ref('.info/connected').onValue.map((e) => e.snapshot.value == true);
+
   /// Info yang ditulis alat berkala (firmware, sinyal WiFi, terakhir terlihat).
   Stream<StatusAlat?> statusAlat(String deviceId) => _rtdb
       .ref('devices/$deviceId/status')
@@ -175,15 +179,21 @@ class DataService {
       .onValue
       .map((e) => BacaanAlat.dari(e.snapshot.value));
 
-  /// Mencari akun Orang Tua lewat nomor HP (untuk menautkan ke pasien).
-  Future<String?> cariOrangTua(String nohp) async {
-    final q = await _db
-        .collection('users')
-        .where('role', isEqualTo: 'orang_tua')
-        .where('nohp', isEqualTo: nohp.trim())
-        .limit(1)
-        .get();
-    return q.docs.isEmpty ? null : q.docs.first.id;
+  /// Mencari akun Orang Tua lewat email (untuk menautkan ke pasien).
+  /// Email lama bisa tersimpan dengan huruf besar/kecil apa adanya, jadi dicoba
+  /// persis seperti diketik lalu versi huruf kecil.
+  Future<String?> cariOrangTua(String email) async {
+    final diketik = email.trim();
+    for (final kandidat in {diketik, diketik.toLowerCase()}) {
+      final q = await _db
+          .collection('users')
+          .where('role', isEqualTo: 'orang_tua')
+          .where('email', isEqualTo: kandidat)
+          .limit(1)
+          .get();
+      if (q.docs.isNotEmpty) return q.docs.first.id;
+    }
+    return null;
   }
 
   /// Tidak perlu di-await agar tetap jalan offline (tersimpan di cache lokal).
@@ -273,12 +283,12 @@ class DataService {
     return beda.length;
   }
 
-  /// Menautkan atau mengganti Orang Tua lewat no. HP. Null kalau no. HP belum terdaftar.
+  /// Menautkan atau mengganti Orang Tua lewat email. Null kalau email belum terdaftar.
   /// Butuh internet. Pasien di-update dulu (di-await): rules pemeriksaan/agenda membaca
   /// pasien.orang_tua_id lewat get(), yang melihat kondisi SEBELUM batch.
   Future<({String id, String nama, int diperbarui})?> tautkanOrangTua(
-      Pasien p, String nohp) async {
-    final ortuId = await cariOrangTua(nohp);
+      Pasien p, String email) async {
+    final ortuId = await cariOrangTua(email);
     if (ortuId == null) return null;
     final nama = await namaOrangTua(ortuId) ?? 'Orang Tua';
     await _db.collection('pasien').doc(p.id).update({'orang_tua_id': ortuId});
@@ -297,7 +307,6 @@ class DataService {
     required DeviceInfo device,
     required double hasil,
     required String satuan,
-    required String status,
     Map<String, dynamic> pengukuran = const {},
     String? sesiId,
   }) {
@@ -313,7 +322,6 @@ class DataService {
       userId: user.uid,
       hasil: hasil,
       satuan: satuan,
-      status: status,
       pengukuran: pengukuran,
     ));
   }
@@ -373,6 +381,20 @@ class DataService {
 
   Future<void> batalkanAgenda(String id) =>
       _db.collection('agenda').doc(id).update({'status': 'dibatalkan'});
+
+  /// Ekspor: pemeriksaan Puskesmas pada [awal, akhir) (akhir eksklusif).
+  /// Memakai index puskesmas_id + waktu desc (dan + pasien_id bila difilter).
+  Future<List<Pemeriksaan>> pemeriksaanRentang(DateTime awal, DateTime akhir,
+      {String? pasienId}) async {
+    Query<Map<String, dynamic>> q =
+        _db.collection('pemeriksaan').where('puskesmas_id', isEqualTo: user.puskesmasId);
+    if (pasienId != null) q = q.where('pasien_id', isEqualTo: pasienId);
+    q = q
+        .where('waktu_pemeriksaan', isGreaterThanOrEqualTo: Timestamp.fromDate(awal))
+        .where('waktu_pemeriksaan', isLessThan: Timestamp.fromDate(akhir))
+        .orderBy('waktu_pemeriksaan', descending: true);
+    return _periksa(await q.get());
+  }
 
   // ---------- Orang Tua ----------
   Stream<List<Pasien>> anakSaya() => _db

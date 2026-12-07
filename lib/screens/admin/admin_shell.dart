@@ -7,6 +7,7 @@ import '../akun_screen.dart';
 import 'admin_alat.dart';
 import 'admin_home.dart';
 import 'admin_pasien.dart';
+import 'ekspor_csv_screen.dart';
 import 'tambah_pasien_sheet.dart';
 
 class AdminShell extends StatefulWidget {
@@ -35,15 +36,22 @@ class _AdminShellState extends State<AdminShell> {
         AdminHome(user: widget.user, svc: _svc, onTambah: _tambah),
         AdminPasien(svc: _svc, onTambah: _tambah),
         AdminAlat(svc: _svc),
-        AkunScreen(user: widget.user),
+        AkunScreen(
+          user: widget.user,
+          onBack: () => setState(() => _i = 0), // Kembali ke tab Home (Beranda Admin)
+          onEksporData: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => EksporCsvScreen(svc: _svc)),
+          ),
+        ),
       ]),
       bottomNavigationBar: BottomNav(
         index: _i,
         onTap: (i) => setState(() => _i = i),
         items: const [
           NavItem(Icons.home_rounded, 'Home'),
-          NavItem(Icons.child_care, 'Pasien'),
-          NavItem(Icons.settings_input_component, 'Alat'),
+          NavItem(Icons.child_care_rounded, 'Pasien'),
+          NavItem(Icons.tune_rounded, 'Alat'),
           NavItem(Icons.account_circle_outlined, 'Akun'),
         ],
       ),

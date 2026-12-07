@@ -7,15 +7,18 @@ import '../../models/pemeriksaan.dart';
 import '../../services/data_service.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
-import '../../widgets/edukasi_card.dart';
 import '../../widgets/notification_bell.dart';
-import '../hasil_screen.dart';
 
 class UserHome extends StatefulWidget {
   final AppUser user;
   final DataService svc;
   final VoidCallback onLihatAnak;
-  const UserHome({super.key, required this.user, required this.svc, required this.onLihatAnak});
+  const UserHome({
+    super.key,
+    required this.user,
+    required this.svc,
+    required this.onLihatAnak,
+  });
 
   @override
   State<UserHome> createState() => _UserHomeState();
@@ -26,9 +29,104 @@ class _UserHomeState extends State<UserHome> {
   late final Stream<List<Pemeriksaan>> _periksa = widget.svc.pemeriksaanAnak();
   late final Stream<List<Agenda>> _agenda = widget.svc.agendaAnak();
 
+  Widget _kartuHasilTerakhir(List<Pasien> anak, List<Pemeriksaan> semua) {
+    if (anak.isEmpty) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFDCE4EC)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Row(
+          children: const [
+            Text('👶', style: TextStyle(fontSize: 18)),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Belum ada bayi terdaftar',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Pemeriksaan? terakhir;
+    for (final e in semua) {
+      if (!e.dibatalkan) {
+        terakhir = e;
+        break;
+      }
+    }
+    final pasienTerakhir = terakhir == null
+        ? anak.first
+        : anak.firstWhere((a) => a.id == terakhir!.pasienId, orElse: () => anak.first);
+    String nama = pasienTerakhir.nama;
+    if (nama.toLowerCase().startsWith('bayi ')) {
+      nama = nama.substring(5);
+    }
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFDCE4EC)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pemeriksaan terakhir',
+                  style: TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  nama,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            terakhir == null ? 'Belum ada' : fmtTanggal(terakhir.waktu),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: terakhir == null ? AppColors.muted : AppColors.teal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _kartuAnak(Pasien a, List<Pemeriksaan> semua) {
-    final terakhir = semua.where((e) => e.pasienId == a.id && !e.dibatalkan).toList();
-    final t = terakhir.isEmpty ? null : terakhir.first;
+    final riwayatAnak = semua.where((e) => e.pasienId == a.id && !e.dibatalkan).toList();
+    final t = riwayatAnak.isEmpty ? null : riwayatAnak.first;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -40,10 +138,7 @@ class _UserHomeState extends State<UserHome> {
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: t == null
-              ? null
-              : () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => HasilScreen(p: t, namaPasien: a.nama))),
+          onTap: widget.onLihatAnak,
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
@@ -66,13 +161,9 @@ class _UserHomeState extends State<UserHome> {
                     textAlign: TextAlign.right,
                     style: TextStyle(fontSize: 12, color: AppColors.muted))
               else
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  StatusBadge(t.status),
-                  const SizedBox(height: 4),
-                  Text('${fmtKadar(t.hasil)} ${t.satuan}',
-                      style: TextStyle(
-                          fontSize: 12.5, fontWeight: FontWeight.w700, color: statusColor(t.status))),
-                ]),
+                Text('${riwayatAnak.length}x diperiksa',
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.teal)),
             ]),
           ),
         ),
@@ -87,18 +178,33 @@ class _UserHomeState extends State<UserHome> {
         if (snap.hasError) return ErrorBox(snap.error!);
         final list = snap.data ?? <Agenda>[];
         if (list.isEmpty) {
+          // Empty state: belum ada jadwal dari Petugas
           return Container(
-            padding: const EdgeInsets.all(14),
-            decoration:
-                BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-            child: const Row(children: [
-              Icon(Icons.event_available, color: AppColors.teal),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text('Belum ada jadwal pemeriksaan dari Puskesmas.',
-                    style: TextStyle(color: AppColors.muted)),
-              ),
-            ]),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+              ],
+            ),
+            child: Row(
+              children: const [
+                Text('📅', style: TextStyle(fontSize: 18)),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Belum ada jadwal pemeriksaan',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           );
         }
         return Column(children: [
@@ -149,15 +255,29 @@ class _UserHomeState extends State<UserHome> {
     return Container(
       decoration: bgGradient,
       child: Column(children: [
+        // Header gradien teal dengan dekorasi lingkaran hijau persis Image 7 & 10
         GradientHeader(
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Welcome!', style: TextStyle(color: Colors.white70)),
-                Text(widget.user.nama,
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-                const Text('Orang Tua', style: TextStyle(color: Colors.white)),
+                const Text(
+                  'Welcome!',
+                  style: TextStyle(fontSize: 15.5, color: Colors.white70, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.user.nama,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Puskesmas',
+                  style: TextStyle(fontSize: 14, color: Colors.white70, fontWeight: FontWeight.w500),
+                ),
               ]),
             ),
             NotificationBell(user: widget.user, svc: widget.svc),
@@ -177,51 +297,26 @@ class _UserHomeState extends State<UserHome> {
                   if (es.hasError) return SingleChildScrollView(child: ErrorBox(es.error!));
                   final semua = es.data ?? <Pemeriksaan>[];
 
-                  // Hasil terbaru (tidak dibatalkan) dari semua anak, untuk kartu info.
-                  Pemeriksaan? terbaru;
-                  for (final e in semua) {
-                    if (!e.dibatalkan && namaAnak.containsKey(e.pasienId)) {
-                      terbaru = e;
-                      break;
-                    }
-                  }
+                  return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 90), children: [
+                    // 1. Kartu Status Arham (persis Image 10)
+                    _kartuHasilTerakhir(anak, semua),
 
-                  return ListView(padding: const EdgeInsets.all(20), children: [
-                    if (anak.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                            color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                        child: const Text(
-                          'Belum ada anak yang ditautkan ke akun ini. Minta petugas '
-                          'Puskesmas menautkan dengan nomor HP yang terdaftar.',
-                          style: TextStyle(color: AppColors.muted, height: 1.5),
-                        ),
-                      )
-                    else ...[
-                      const SectionLabel('Anak Saya'),
-                      for (final a in anak) _kartuAnak(a, semua),
-                      const SizedBox(height: 4),
-                      GradientButton(label: 'Lihat Riwayat Anak', onPressed: widget.onLihatAnak),
-                    ],
-                    const SectionLabel('Jadwal Pemeriksaan'),
-                    _agendaBagian(namaAnak),
-                    if (terbaru != null) ...[
-                      SectionLabel('Info untuk ${namaAnak[terbaru.pasienId]}'),
-                      EdukasiCard(status: terbaru.status),
-                    ],
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.7),
-                          borderRadius: BorderRadius.circular(14)),
-                      child: const Text(
-                        'BiliCheck adalah alat bantu skrining, bukan pengganti diagnosis dokter. '
-                        'Hasil yang mengkhawatirkan perlu dikonfirmasi tenaga kesehatan.',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.5),
+                    // 2. Agenda Puskesmas (persis Image 10)
+                    const Text(
+                      'Agenda Puskesmas',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    _agendaBagian(namaAnak),
+
+                    if (anak.isNotEmpty) ...[
+                      const SectionLabel('Anak Saya'),
+                      for (final a in anak) _kartuAnak(a, semua),
+                    ],
                   ]);
                 },
               );
