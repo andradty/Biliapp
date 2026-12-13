@@ -4,10 +4,9 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-import '../models/ambang.dart';
 import '../models/pemeriksaan.dart';
-import '../widgets/common.dart'; // fmtTanggal, fmtJam, fmtKadar, statusColor, statusLabel
-import '../widgets/edukasi_card.dart'; // edukasiUntuk, tandaBahaya
+import '../widgets/common.dart'; // fmtTanggal, fmtJam, fmtKadar
+import '../widgets/edukasi_card.dart'; // tandaBahaya
 
 /// Laporan hasil skrining satu pemeriksaan dalam bentuk PDF (untuk Orang Tua).
 /// Sengaja BUKAN sertifikat: tanpa tanda tangan/stempel, dan memuat catatan
@@ -18,9 +17,6 @@ class PdfHasil {
   static final _muted = PdfColor.fromInt(0xFF5B6B7A);
   static final _garis = PdfColor.fromInt(0xFFDCE6EC);
   static const _putih = PdfColors.white;
-
-  static PdfColor _warna(String status) =>
-      PdfColor.fromInt(statusColor(status).toARGB32());
 
   /// Campur warna dengan putih (t=0.85 -> latar sangat muda).
   static PdfColor _terang(PdfColor c, double t) => PdfColor(
@@ -36,8 +32,7 @@ class PdfHasil {
     required Pemeriksaan p,
     required String namaPasien,
   }) async {
-    final warna = _warna(p.status);
-    final edu = edukasiUntuk(p.status);
+    final warna = _teal;
     final sekarang = DateTime.now();
 
     final doc = pw.Document(
@@ -120,14 +115,6 @@ class PdfHasil {
                     ],
                   ),
                 ]),
-                pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: pw.BoxDecoration(
-                      color: warna, borderRadius: pw.BorderRadius.circular(20)),
-                  child: pw.Text(statusLabel(p.status),
-                      style: pw.TextStyle(
-                          color: _putih, fontSize: 12, fontWeight: pw.FontWeight.bold)),
-                ),
               ],
             ),
           ),
@@ -139,38 +126,35 @@ class PdfHasil {
           ],
           pw.SizedBox(height: 18),
 
-          // ---- Edukasi ----
-          if (edu != null) ...[
-            pw.Text(_b(edu.judul),
-                style: pw.TextStyle(
-                    fontSize: 14, fontWeight: pw.FontWeight.bold, color: warna)),
-            pw.SizedBox(height: 6),
-            pw.Text(_b(edu.penjelasan),
-                style: pw.TextStyle(fontSize: 10.5, height: 1.4, color: _ink)),
-            pw.SizedBox(height: 12),
-            pw.Text('Yang bisa dilakukan',
-                style: pw.TextStyle(
-                    fontSize: 12, fontWeight: pw.FontWeight.bold, color: _ink)),
-            pw.SizedBox(height: 6),
-            for (final s in edu.langkah) _butir(s, warna),
-            pw.SizedBox(height: 12),
-            pw.Container(
-              width: double.infinity,
-              padding: const pw.EdgeInsets.all(14),
-              decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(0xFFFDECEC),
-                  borderRadius: pw.BorderRadius.circular(10)),
-              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                pw.Text('Segera ke fasilitas kesehatan jika bayi:',
-                    style: pw.TextStyle(
-                        fontSize: 11,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColor.fromInt(0xFFC62828))),
-                pw.SizedBox(height: 6),
-                for (final s in tandaBahaya) _butir(s, PdfColor.fromInt(0xFFC62828), size: 10),
-              ]),
-            ),
-          ],
+          // ---- Edukasi umum ----
+          pw.Text('Tentang angka ini',
+              style: pw.TextStyle(
+                  fontSize: 12, fontWeight: pw.FontWeight.bold, color: _ink)),
+          pw.SizedBox(height: 6),
+          pw.Text(
+            _b('Angka persen adalah hasil pembacaan sensor alat BiliCheck sebagai '
+                'skrining awal. Angka ini bukan hasil laboratorium dalam mg/dL. '
+                'Penilaian dan tindak lanjut ditentukan oleh tenaga kesehatan.'),
+            style: pw.TextStyle(fontSize: 10.5, height: 1.4, color: _ink),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.all(14),
+            decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(0xFFFDECEC),
+                borderRadius: pw.BorderRadius.circular(10)),
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text('Segera ke fasilitas kesehatan jika bayi:',
+                  style: pw.TextStyle(
+                      fontSize: 11,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(0xFFC62828))),
+              pw.SizedBox(height: 6),
+              for (final s in tandaBahaya)
+                _butir(s, PdfColor.fromInt(0xFFC62828), size: 10),
+            ]),
+          ),
           pw.SizedBox(height: 14),
           pw.Text(
             'Hasil ini adalah skrining awal dan bukan diagnosis. Informasi pada laporan '
@@ -223,24 +207,12 @@ class PdfHasil {
         ]),
       );
 
-  /// Bilah 0-100% dengan tiga zona (normal / warning / kritis) dan penanda hasil.
+  /// Bilah 0-100% dengan penanda posisi hasil (tanpa kategori).
   static pw.Widget _skala(double hasil) {
-    final w = AmbangStatus.waspada.round();
-    final k = AmbangStatus.kritis.round();
     final pos = hasil.clamp(0.0, 100.0).round();
-
-    pw.Widget zona(int flex, String status) => pw.Expanded(
-          flex: flex,
-          child: pw.Container(height: 10, color: _terang(_warna(status), 0.25)),
-        );
-    pw.Widget label(int flex, String teks) => pw.Expanded(
-          flex: flex,
-          child: pw.Center(
-              child: pw.Text(teks, style: pw.TextStyle(fontSize: 8, color: _muted))),
-        );
-
     return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Text('Posisi hasil pada skala', style: pw.TextStyle(fontSize: 9, color: _muted)),
+      pw.Text('Posisi hasil pada skala 0-100%',
+          style: pw.TextStyle(fontSize: 9, color: _muted)),
       pw.SizedBox(height: 4),
       pw.Row(children: [
         if (pos > 0) pw.Expanded(flex: pos, child: pw.SizedBox()),
@@ -252,16 +224,11 @@ class PdfHasil {
         ),
         if (pos < 100) pw.Expanded(flex: 100 - pos, child: pw.SizedBox()),
       ]),
-      pw.Row(children: [
-        zona(w, 'normal'),
-        zona(k - w, 'waspada'),
-        zona(100 - k, 'kritis'),
-      ]),
+      pw.Container(height: 10, color: _terang(_teal, 0.7)),
       pw.SizedBox(height: 3),
-      pw.Row(children: [
-        label(w, 'Normal'),
-        label(k - w, 'Warning'),
-        label(100 - k, 'Kritis'),
+      pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+        pw.Text('0%', style: pw.TextStyle(fontSize: 8, color: _muted)),
+        pw.Text('100%', style: pw.TextStyle(fontSize: 8, color: _muted)),
       ]),
     ]);
   }

@@ -42,6 +42,9 @@ const _tandaBahaya = [
   'Tinja pucat seperti dempul, atau air seni berwarna pekat',
 ];
 
+/// Daftar tanda bahaya (dipakai juga oleh laporan PDF).
+const List<String> tandaBahaya = _tandaBahaya;
+
 /// Kartu edukasi umum tentang bilirubin dengan bahasa sederhana.
 class EdukasiCard extends StatelessWidget {
   const EdukasiCard({super.key});
@@ -121,7 +124,7 @@ class EdukasiCard extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          for (final s in tandaBahaya)
+          for (final s in _tandaBahaya)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
