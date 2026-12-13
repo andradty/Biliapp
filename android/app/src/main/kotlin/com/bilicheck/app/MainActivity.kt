@@ -1,4 +1,4 @@
-package com.example.biliapp // SESUAIKAN dengan package MainActivity.kt aslimu
+package com.bilicheck.app
 
 import android.Manifest
 import android.content.ActivityNotFoundException
