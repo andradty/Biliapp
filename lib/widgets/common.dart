@@ -280,8 +280,14 @@ class GradientButton extends StatelessWidget {
   const GradientButton({super.key, required this.label, required this.onPressed, this.width});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: width ?? double.infinity,
+  Widget build(BuildContext context) {
+    final aktif = onPressed != null;
+    // Tombol nonaktif (onPressed null) diburamkan: pudar, tanpa bayangan, tidak bisa diketuk.
+    return SizedBox(
+      width: width ?? double.infinity,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: aktif ? 1 : 0.4,
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
@@ -290,9 +296,11 @@ class GradientButton extends StatelessWidget {
               colors: [AppColors.orange1, AppColors.orange2],
             ),
             borderRadius: BorderRadius.circular(999),
-            boxShadow: const [
-              BoxShadow(color: Color(0x33FF8A00), blurRadius: 16, offset: Offset(0, 6))
-            ],
+            boxShadow: aktif
+                ? const [
+                    BoxShadow(color: Color(0x33FF8A00), blurRadius: 16, offset: Offset(0, 6))
+                  ]
+                : const [],
           ),
           child: Material(
             color: Colors.transparent,
@@ -310,7 +318,9 @@ class GradientButton extends StatelessWidget {
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class NavItem {

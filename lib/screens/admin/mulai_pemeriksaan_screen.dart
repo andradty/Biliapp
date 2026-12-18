@@ -319,7 +319,7 @@ class _MulaiPemeriksaanScreenState extends State<MulaiPemeriksaanScreen> {
     ]),
   );
 
-  /// Tiga nilai pendukung seperti di dashboard web: ADC, lux, konsentrasi.
+  /// Dua nilai pendukung: ADC dan konsentrasi (alat tidak mengukur lux).
   Widget _metrik(Map<String, dynamic>? p) {
     String f(String k, int d) {
       final v = p?[k];
@@ -338,7 +338,6 @@ class _MulaiPemeriksaanScreenState extends State<MulaiPemeriksaanScreen> {
 
     return Row(children: [
       sel('Nilai ADC', f('adc', 0)),
-      sel('Intensitas (lux)', f('lux', 0)),
       sel('Konsentrasi',
           p?['konsentrasi'] is num ? fmtKonsentrasi(p!['konsentrasi'] as num) : '-'),
     ]);

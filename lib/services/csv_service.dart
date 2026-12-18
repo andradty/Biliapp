@@ -22,7 +22,6 @@ class CsvService {
     'device_id',
     'kalibrasi_id',
     'adc',
-    'lux',
     'konsentrasi',
     'jaundice_persen',
   ];
@@ -81,7 +80,6 @@ class CsvService {
         e.deviceId,
         e.kalibrasiId,
         _angka(m['adc'], desimal),
-        _angka(m['lux'], desimal),
         _ilmiah(m['konsentrasi'], desimal),
         _angka(m['jaundice_persen'], desimal),
       ];
