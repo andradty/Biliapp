@@ -234,12 +234,16 @@ class _EditPasienSheetState extends State<EditPasienSheet> {
                 style: const TextStyle(color: Color(0xFFC62828), fontSize: 13)),
           ),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _menautkan ? null : _tautkan,
-          icon: _menautkan
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.link, size: 18),
-          label: Text(_menautkan ? 'Memproses...' : label),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _emailOrtu,
+          builder: (context, v, _) => OutlinedButton.icon(
+            // Nonaktif sampai email terisi dan memuat '@' (aturan yang sama dengan _tautkan).
+            onPressed: (_menautkan || !v.text.contains('@')) ? null : _tautkan,
+            icon: _menautkan
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.link, size: 18),
+            label: Text(_menautkan ? 'Memproses...' : label),
+          ),
         ),
       ]);
 

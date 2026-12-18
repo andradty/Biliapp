@@ -507,11 +507,19 @@ class _MulaiPemeriksaanScreenState extends State<MulaiPemeriksaanScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             ),
             validator: _validasi,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
         ]),
       ),
       const SizedBox(height: 18),
-      GradientButton(label: 'Simpan Pemeriksaan', onPressed: _simpanManual),
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _nilaiC,
+        builder: (context, v, _) => GradientButton(
+          label: 'Simpan Pemeriksaan',
+          // Pudar sampai nilai valid (angka 0 - 100), aturan yang sama dengan _validasi.
+          onPressed: _validasi(v.text) == null ? _simpanManual : null,
+        ),
+      ),
     ];
   }
 }
