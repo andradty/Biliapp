@@ -11,20 +11,25 @@ import 'unduh_file.dart';
 /// Ekspor pemeriksaan ke CSV. Pemisah ';' + desimal koma cocok untuk Excel
 /// berlokal Indonesia; ',' + desimal titik untuk Excel/tool lain.
 class CsvService {
+  /// Judul kolom dibuat mudah dibaca. Urutannya harus sama dengan `baris` di buat().
   static const kolom = [
-    'waktu_pemeriksaan',
-    'pasien_id',
-    'nama_pasien',
-    'hasil',
-    'satuan',
-    'dibatalkan',
-    'alasan_batal',
-    'device_id',
-    'kalibrasi_id',
-    'adc',
-    'konsentrasi',
-    'jaundice_persen',
+    'Waktu Pemeriksaan',
+    'ID Pasien',
+    'Nama Pasien',
+    'Hasil',
+    'Satuan',
+    'Dibatalkan',
+    'Alasan Pembatalan',
+    'ID Alat',
+    'ID Kalibrasi',
+    'ADC',
+    'Konsentrasi',
+    'Jaundice (%)',
   ];
+
+  /// Sel yang datanya memang tidak ada diisi '-' supaya tidak tampak seperti kolom/baris rusak.
+  static const kosong = '-';
+  static String _isi(String v) => v.trim().isEmpty ? kosong : v;
 
   static String _dua(int n) => n.toString().padLeft(2, '0');
   static String _waktu(DateTime d) =>
@@ -71,17 +76,18 @@ class CsvService {
       final m = e.pengukuran;
       final baris = <String>[
         _waktu(e.waktu),
-        e.pasienId,
-        _teks(namaPasien[e.pasienId] ?? ''),
-        _angka(e.hasil, desimal),
-        e.satuan,
+        _isi(e.pasienId),
+        _isi(_teks(namaPasien[e.pasienId] ?? '')),
+        _isi(_angka(e.hasil, desimal)),
+        _isi(e.satuan),
         e.dibatalkan ? 'ya' : 'tidak',
-        _teks(e.alasanBatal ?? ''),
-        e.deviceId,
-        e.kalibrasiId,
-        _angka(m['adc'], desimal),
-        _ilmiah(m['konsentrasi'], desimal),
-        _angka(m['jaundice_persen'], desimal),
+        _isi(_teks(e.alasanBatal ?? '')),
+        _isi(e.deviceId),
+        _isi(e.kalibrasiId),
+        _isi(_angka(m['adc'], desimal)),
+        _isi(_ilmiah(m['konsentrasi'], desimal)),
+        // jaundice_persen tidak disimpan di pengukuran; nilainya = hasil bila satuan '%'
+        _isi(_angka(m['jaundice_persen'] ?? (e.satuan == '%' ? e.hasil : null), desimal)),
       ];
       buf.write('${baris.map((v) => _sel(v, pemisah)).join(pemisah)}\r\n');
     }
